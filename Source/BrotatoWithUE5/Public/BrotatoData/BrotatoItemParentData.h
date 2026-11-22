@@ -15,7 +15,7 @@ UCLASS(BlueprintType)
 class BROTATOWITHUE5_API UBrotatoItemParentData : public UDataAsset
 {
 	GENERATED_BODY()
-	// UPROPERTY(EditDefaultsOnly) FName MyId;
+	UPROPERTY(EditDefaultsOnly) FName MyId;
 	UPROPERTY(EditDefaultsOnly) bool  bUnlockedByDefault = false;
 	UPROPERTY(EditDefaultsOnly) TSoftObjectPtr<UTexture2D> Icon;
 	UPROPERTY(EditDefaultsOnly) FName NameKey;                   // 本地化键
