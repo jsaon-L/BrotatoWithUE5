@@ -10,6 +10,7 @@
 
 class UBrotatoSetData;
 class UGameplayAbility;
+class ABRT_BaseWeapon;
 
 /**
  * 武器数据（对应原作 WeaponData：商店 / 背包层）
@@ -40,6 +41,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "BRT|Weapon|Basic")
 	EBRT_WeaponType Type = EBRT_WeaponType::Melee;
 
+	/** 数值资产：近战填 UBRT_Weapon_Stats_Melee，远程填 UBRT_Weapon_Stats_Ranged */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "BRT|Weapon|Basic")
+	TSubclassOf<ABRT_BaseWeapon> WeaponClass;
+	
 	/** 数值资产：近战填 UBRT_Weapon_Stats_Melee，远程填 UBRT_Weapon_Stats_Ranged */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "BRT|Weapon|Basic")
 	TObjectPtr<UBRT_Weapon_Stats> Stats;

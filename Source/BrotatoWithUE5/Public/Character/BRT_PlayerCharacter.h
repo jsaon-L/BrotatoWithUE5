@@ -7,6 +7,7 @@
 #include "Character/BRT_BaseCharacter.h"
 #include "BRT_PlayerCharacter.generated.h"
 
+class UBrotatoWeaponData;
 class UBRT_PaperDollAnimAsset;
 class UBRT_PaperDollAnimComponent;
 class UBrotatoCharacterData;
@@ -15,6 +16,7 @@ class UPaperSpriteComponent;
 class USceneComponent;
 class USphereComponent;
 class UPrimitiveComponent;
+class ABRT_BaseWeapon;
 
 UCLASS()
 class BROTATOWITHUE5_API ABRT_PlayerCharacter : public ABRT_BaseCharacter
@@ -28,6 +30,9 @@ public:
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+
+	// Called when the game ends or when destroyed
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
 	// Called every frame
@@ -62,6 +67,28 @@ public:
 	/** 销毁所有由 AddItemAppearance 动态生成的外观精灵 */
 	UFUNCTION(BlueprintCallable, Category = "BRT|Data")
 	void ClearItemAppearances();
+
+	// ---- 武器（BeginPlay 时按数组生成，并挂到对应数量的挂点上） ----
+
+	/**
+	 * 初始武器列表：每个元素生成一个武器 Actor。
+	 * 数组长度决定使用哪一组挂点（1~6）：3 把武器就用槽位 Three 的 Attach1~Attach3，
+	 * 顺序与数组索引一一对应；超过 6 把时只生成前 6 把。
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "BRT|Weapon")
+	TArray<TObjectPtr<UBrotatoWeaponData>> DefaultWeapons;
+
+	/** 已生成的武器实例，顺序与 DefaultWeapons 一致（供蓝图查询，不要手动改） */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "BRT|Weapon")
+	TArray<TObjectPtr<ABRT_BaseWeapon>> SpawnedWeapons;
+
+	/** 按 DefaultWeapons 生成武器并挂到挂点；会先清空上一次生成结果，可重复调用 */
+	UFUNCTION(BlueprintCallable, Category = "BRT|Weapon")
+	void SpawnAndAttachWeapons();
+
+	/** 销毁所有由 SpawnAndAttachWeapons 生成的武器 */
+	UFUNCTION(BlueprintCallable, Category = "BRT|Weapon")
+	void ClearSpawnedWeapons();
 
 protected:
 	// ---- 纸娃娃层级（对齐 Godot player.tscn：Animation 根 + Legs/LegL + Legs/LegR） ----
@@ -258,4 +285,7 @@ private:
 
 	/** 创建武器挂点：GodotOffset 直接填 .tscn 里的 (x,y)，内部换算为 UE(x,0,-y) */
 	USceneComponent* CreateWeaponAttachPoint(USceneComponent* Parent, const TCHAR* Name, const FVector2D& GodotOffset);
+
+	/** 取指定武器数量对应的那一组挂点（1~6），返回顺序即 Attach1..AttachN */
+	TArray<TObjectPtr<USceneComponent>> GetWeaponAttachPoints(int32 WeaponCount) const;
 };

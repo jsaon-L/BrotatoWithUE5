@@ -9,8 +9,12 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SphereComponent.h"
+#include "Engine/World.h"
 #include "PaperSprite.h"
 #include "PaperSpriteComponent.h"
+#include "Weapon/BRT_BaseWeapon.h"
+#include "BrotatoData/Weapon/BrotatoWeaponData.h"
+#include "BrotatoData/Weapon/BRT_Weapon_Stats.h"
 
 
 namespace
@@ -209,6 +213,18 @@ void ABRT_PlayerCharacter::BeginPlay()
 
 	// 参考 Godot player.apply_items_effects：用角色数据把自带外观（眼睛/嘴巴等）组装到身上
 	InitFromCharacterData();
+
+	// 生成初始武器并挂到挂点上
+	SpawnAndAttachWeapons();
+}
+
+
+void ABRT_PlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 玩家销毁时一并清掉生成的武器，避免它们脱挂后残留在关卡里
+	ClearSpawnedWeapons();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 
@@ -279,6 +295,106 @@ void ABRT_PlayerCharacter::ClearItemAppearances()
 	}
 
 	ItemAppearanceComponents.Reset();
+}
+
+
+TArray<TObjectPtr<USceneComponent>> ABRT_PlayerCharacter::GetWeaponAttachPoints(int32 WeaponCount) const
+{
+	// 挂点组固定 1~6 套，武器数量直接决定用哪一组；数量越界时夹到 [1,6]
+	TArray<TObjectPtr<USceneComponent>> AttachPoints;
+	switch (FMath::Clamp(WeaponCount, 1, 6))
+	{
+	case 1:
+		AttachPoints = { WeaponSlot1Attach1 };
+		break;
+	case 2:
+		AttachPoints = { WeaponSlot2Attach1, WeaponSlot2Attach2 };
+		break;
+	case 3:
+		AttachPoints = { WeaponSlot3Attach1, WeaponSlot3Attach2, WeaponSlot3Attach3 };
+		break;
+	case 4:
+		AttachPoints = { WeaponSlot4Attach1, WeaponSlot4Attach2, WeaponSlot4Attach3, WeaponSlot4Attach4 };
+		break;
+	case 5:
+		AttachPoints = { WeaponSlot5Attach1, WeaponSlot5Attach2, WeaponSlot5Attach3, WeaponSlot5Attach4, WeaponSlot5Attach5 };
+		break;
+	case 6:
+		AttachPoints = { WeaponSlot6Attach1, WeaponSlot6Attach2, WeaponSlot6Attach3, WeaponSlot6Attach4, WeaponSlot6Attach5, WeaponSlot6Attach6 };
+		break;
+	default:
+		break;
+	}
+	return AttachPoints;
+}
+
+
+void ABRT_PlayerCharacter::SpawnAndAttachWeapons()
+{
+	ClearSpawnedWeapons();
+
+	UWorld* World = GetWorld();
+	if (!World || DefaultWeapons.Num() == 0)
+	{
+		return;
+	}
+
+	// 一组挂点最多 6 个，多出来的武器没有位置可挂，直接忽略
+	if (DefaultWeapons.Num() > 6)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s: DefaultWeapons 配置了 %d 个，超过挂点上限 6，只生成前 6 个"), *GetName(), DefaultWeapons.Num());
+	}
+
+	const TArray<TObjectPtr<USceneComponent>> AttachPoints = GetWeaponAttachPoints(DefaultWeapons.Num());
+	const int32 WeaponCount = FMath::Min(DefaultWeapons.Num(), AttachPoints.Num());
+
+	for (int32 Index = 0; Index < WeaponCount; ++Index)
+	{
+		UBrotatoWeaponData* WeaponData = DefaultWeapons[Index];
+		if (!IsValid(WeaponData))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("%s: DefaultWeapons[%d] 无效（空或已释放），跳过"), *GetName(), Index);
+			continue;
+		}
+		
+		UClass* WeaponClass = WeaponData->WeaponClass.Get();
+		USceneComponent* AttachPoint = AttachPoints[Index];
+		if (!WeaponClass || !AttachPoint)
+		{
+			continue;
+		}
+
+		// 挂点在玩家身体内部，武器本身也不参与碰撞，强制生成以免被碰撞检查挪位或拒绝
+		FActorSpawnParameters SpawnParameters;
+		SpawnParameters.Owner = this;
+		SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		ABRT_BaseWeapon* Weapon = World->SpawnActor<ABRT_BaseWeapon>(WeaponClass, AttachPoint->GetComponentTransform(), SpawnParameters);
+		if (!Weapon)
+		{
+			continue;
+		}
+
+		// 相对挂点的位置/旋转归零，让武器蓝图里 SceneRoot 的偏移正好落在挂点上；
+		// 不继承缩放，避免被 SpriteRoot 的缩放/镜像带歪
+		Weapon->AttachToComponent(AttachPoint, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+
+		SpawnedWeapons.Add(Weapon);
+	}
+}
+
+
+void ABRT_PlayerCharacter::ClearSpawnedWeapons()
+{
+	for (ABRT_BaseWeapon* Weapon : SpawnedWeapons)
+	{
+		if (IsValid(Weapon))
+		{
+			Weapon->Destroy();
+		}
+	}
+
+	SpawnedWeapons.Reset();
 }
 
 // Called every frame
