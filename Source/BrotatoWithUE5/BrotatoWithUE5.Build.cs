@@ -19,7 +19,8 @@ public class BrotatoWithUE5 : ModuleRules
 			"GameplayAbilities",
 			"GameplayTasks",
 			"UMG",
-			"Paper2D"
+			"Paper2D",
+			"PoolManager"
 			
 		});
 
