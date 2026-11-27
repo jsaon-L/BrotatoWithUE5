@@ -99,6 +99,28 @@ FPoolObjectHandle UPoolManagerSubsystem::TakeFromPool(const UClass* ObjectClass,
 	return CreateNewObjectInPool(Request);
 }
 
+template <typename T>
+T* UPoolManagerSubsystem::TakeFromPool(const FVector Location)
+{
+	static_assert(TIsDerivedFrom<T, UObject>::Value, "T must be derived from UObject");
+
+	return TakeFromPool(T::StaticClass(),Location);
+}
+
+
+UObject* UPoolManagerSubsystem::TakeFromPool(const UClass* ObjectClass, const FVector Location)
+{
+	if (!ensureMsgf(ObjectClass, TEXT("ASSERT: [%i] %hs:\n'ObjectClass' is not specified!"), __LINE__, __FUNCTION__))
+	{
+		return nullptr;
+	}
+	
+	const FPoolObjectHandle PoolObjectHandle = TakeFromPool(ObjectClass, FTransform(Location), nullptr, ESpawnRequestPriority::Critical);
+
+	// The object is already registered in the pool at this point, so it can be found by its handle
+	return FindPoolObjectByHandle(PoolObjectHandle).PoolObject.Get();
+}
+
 // Is internal function to find object in pool or return null
 const FPoolObjectData* UPoolManagerSubsystem::TakeFromPoolOrNull(const UClass* ObjectClass, const FTransform& Transform /* = FTransform::Identity*/)
 {

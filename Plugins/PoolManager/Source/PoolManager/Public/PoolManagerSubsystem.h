@@ -108,7 +108,8 @@ public:
 	struct FPoolObjectHandle TakeFromPool(const FTransform& Transform = FTransform::Identity, const FOnSpawnCallback& Completed = nullptr, ESpawnRequestPriority Priority = ESpawnRequestPriority::Normal) { return TakeFromPool(T::StaticClass(), Transform, Completed, Priority); }
 
 	template <typename T>
-	T* TakeFromPool(const FVector Location);
+	T* TakeFromPool(const FVector Location = FVector::ZeroVector);
+	UObject* TakeFromPool(const UClass* ObjectClass, const FVector Location = FVector::ZeroVector);
 	
 	/** Is alternative version of TakeFromPool() to find object in pool or return null. */
 	virtual const struct FPoolObjectData* TakeFromPoolOrNull(const UClass* ObjectClass, const FTransform& Transform = FTransform::Identity);
@@ -347,15 +348,3 @@ protected:
 	 * @warning Do not call it directly, use TakeFromPool() or ReturnToPool() instead. */
 	virtual void SetObjectStateInPool(EPoolObjectState NewState, UObject& InObject, UPARAM(ref) FPoolContainer& InPool);
 };
-
-template <typename T>
-T* UPoolManagerSubsystem::TakeFromPool(const FVector Location)
-{
-	static_assert(TIsDerivedFrom<T, UObject>::Value, "T must be derived from UObject");
-
-	// Critical priority is not queued: the object is spawned (or taken from the pool) immediately inside this call
-	const FPoolObjectHandle PoolObjectHandle = TakeFromPool(T::StaticClass(), FTransform(Location), nullptr, ESpawnRequestPriority::Critical);
-
-	// The object is already registered in the pool at this point, so it can be found by its handle
-	return FindPoolObjectByHandle(PoolObjectHandle).Get<T>();
-}
