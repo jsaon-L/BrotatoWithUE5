@@ -15,6 +15,7 @@
 #include "Weapon/BRT_BaseWeapon.h"
 #include "BrotatoData/Weapon/BrotatoWeaponData.h"
 #include "BrotatoData/Weapon/BRT_Weapon_Stats.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 
 namespace
@@ -53,7 +54,9 @@ ABRT_PlayerCharacter::ABRT_PlayerCharacter()
 {
 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
-
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	MoveComp->GravityScale = 0.f;
+	MoveComp->DefaultLandMovementMode = MOVE_Flying; // PhysWalking 的落地/穿插判定全部跳过
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;

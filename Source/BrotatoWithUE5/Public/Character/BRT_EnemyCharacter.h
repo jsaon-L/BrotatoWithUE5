@@ -30,6 +30,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "BRT|Move")
 	TObjectPtr<UBRT_EnemyMovementBehaviorComponent> MovementBehavior;
 
+	//TODO:修改为代码实现 项目里逻辑不在蓝图写
 	/** 接触伤害开关变化（对应 enemy.gd 里被击退时 _hitbox.disable()，由蓝图关掉攻击判定） */
 	UFUNCTION(BlueprintImplementableEvent, Category = "BRT|Move")
 	void OnContactDamageSuppressedChanged(bool bSuppressed);
