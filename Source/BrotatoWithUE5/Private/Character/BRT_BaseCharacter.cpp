@@ -8,6 +8,7 @@
 #include "BrotatoGAS/BRT_AbilitySystemComponent.h"
 #include "BrotatoGAS/AttributeSet/BRT_AttributeSet.h"
 #include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 
 // Sets default values
@@ -15,6 +16,23 @@ ABRT_BaseCharacter::ABRT_BaseCharacter()
 {
 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+	
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	MoveComp->GravityScale = 0.f;
+	MoveComp->DefaultLandMovementMode = MOVE_Flying; // PhysWalking 的落地/穿插判定全部跳过
+	
+	MoveComp->MaxFlySpeed = 600.f;                  // 最高速度（Flying 模式用这个）
+	MoveComp->MaxAcceleration = 100000.f;           // 起步瞬间到最高速
+	MoveComp->BrakingDecelerationFlying = 100000.f; // 松手瞬间停住（默认 0 会滑行）
+
+	// ---- 角色之间不互相阻挡/挤开 ----
+	// Character 默认胶囊用 "Pawn" 预设，对 Pawn 通道是 Block，
+	// 而角色移动（AddMovementInput -> CMC 扫掠）会被其它角色的胶囊挡住，表现为互相推挤。
+	// Brotato 里所有单位都在同一平面自由穿插，所以把胶囊对 Pawn 的响应改成 Overlap：
+	// 穿透不阻挡，但仍保留重叠事件（受击盒/拾取范围等靠 Overlap 探测的判定不受影响）。
+	// 注意：若蓝图里把胶囊的 Collision Preset 又改回 Pawn，蓝图默认值会覆盖这里的设置。
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+	
 
 	AbilitySystemComponent = CreateDefaultSubobject<UBRT_AbilitySystemComponent>("AbilitySystemComponent");
 	//单击游戏不同步
@@ -107,6 +125,18 @@ void ABRT_BaseCharacter::BindHealthChangedDelegate()
 	
 	GetAbilitySystemComponent()->GetGameplayAttributeValueChangeDelegate(BRT_Attributes->GetHealthAttribute())
 	.AddUObject(this,&ThisClass::OnHealthChanged);
+}
+
+float ABRT_BaseCharacter::GetCharacterSpeed() const
+{
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+ 	return MoveComp->MaxFlySpeed;
+}
+
+void ABRT_BaseCharacter::SetCharacterSpeed(float speed) const
+{
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	MoveComp->MaxFlySpeed = speed;
 }
 
 void ABRT_BaseCharacter::OnHealthChanged(const FOnAttributeChangeData& Data)

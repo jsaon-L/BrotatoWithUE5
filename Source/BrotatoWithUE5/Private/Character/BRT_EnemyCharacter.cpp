@@ -20,8 +20,7 @@ ABRT_EnemyCharacter::ABRT_EnemyCharacter()
 	MoveComp->bRunPhysicsWithNoController = true;   // 关键：无 Controller 也走物理
 	MoveComp->bOrientRotationToMovement = false;    // 朝向由纸娃娃镜像控制
 	MoveComp->bUseControllerDesiredRotation = false;
-	MoveComp->GravityScale = 0.f;                   // 2D 平面：不吃重力
-	MoveComp->DefaultLandMovementMode = MOVE_Flying; // PhysWalking 的落地/穿插判定全部跳过
+	
 }
 
 // Called when the game starts or when spawned

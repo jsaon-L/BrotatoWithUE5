@@ -73,4 +73,11 @@ protected:
 	void BindHealthChangedDelegate();
 
 	
+	
+public:
+	UFUNCTION(BlueprintCallable ,Category = "BRT")
+	float GetCharacterSpeed() const;
+	UFUNCTION(BlueprintCallable ,Category = "BRT")
+	void SetCharacterSpeed(float speed) const;
+	
 };
