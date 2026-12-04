@@ -5,6 +5,7 @@
 
 #include "PaperSpriteComponent.h"
 #include "Animation/BRT_PaperDollAnimComponent.h"
+#include "BrotatoCore/Type/BRT_Types.h"
 #include "BrotatoGAS/BRT_AbilitySystemComponent.h"
 #include "BrotatoGAS/AttributeSet/BRT_AttributeSet.h"
 #include "Components/CapsuleComponent.h"
@@ -99,7 +100,6 @@ void ABRT_BaseCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
-	
 	//反转朝向移动的方向
 	const double velocityY = GetVelocity().Y;
 	// if (bAlive && velocityY != 0)
@@ -116,6 +116,12 @@ void ABRT_BaseCharacter::Tick(float DeltaTime)
 
 }
 
+
+EBRT_FacingDirection ABRT_BaseCharacter::GetFacingDirection() const
+{
+	const bool bFacingLeft = SpriteRoot && SpriteRoot->GetRelativeScale3D().X < 0.0;
+	return bFacingLeft ? EBRT_FacingDirection::Left : EBRT_FacingDirection::Right;
+}
 
 void ABRT_BaseCharacter::BindHealthChangedDelegate()
 {

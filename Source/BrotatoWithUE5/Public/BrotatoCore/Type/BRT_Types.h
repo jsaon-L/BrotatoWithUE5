@@ -18,6 +18,15 @@ enum class EBrotatoTier : uint8
 	Legendary
 };
 
+/**
+ * 玩家朝向
+ */
+UENUM(BlueprintType)
+enum class EBRT_FacingDirection : uint8
+{
+	Right,
+	Left
+};
 
 namespace BrotatoConst
 {

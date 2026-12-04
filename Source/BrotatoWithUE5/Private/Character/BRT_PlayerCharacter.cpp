@@ -108,7 +108,7 @@ ABRT_PlayerCharacter::ABRT_PlayerCharacter()
 	// 挂到胶囊根上会把 Z 偏移变成世界深度轴，画面上全部塌到一条线。
 	// Godot 里 Weapons 与 Animation 节点位置相同（都是精灵中心），故本地偏移为零。
 	WeaponsRoot = CreateDefaultSubobject<USceneComponent>(TEXT("WeaponsRoot"));
-	WeaponsRoot->SetupAttachment(SpriteRoot);
+	WeaponsRoot->SetupAttachment(GetCapsuleComponent());
 	WeaponsRoot->SetRelativeLocation(FVector::ZeroVector);
 
 	// One：1 个挂点
