@@ -6,6 +6,7 @@
 #include "BrotatoData/Weapon/BRT_Weapon_Stats.h"
 #include "BRT_Weapon_Stats_Ranged.generated.h"
 
+class ABRT_BaseProjectile;
 class AActor;
 
 /**
@@ -54,5 +55,5 @@ public:
 
 	/** 子弹类（对应原作 projectile_scene：bullet_projectile.tscn） */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "BRT|Weapon|Ranged")
-	TSubclassOf<AActor> ProjectileClass;
+	TSubclassOf<ABRT_BaseProjectile> ProjectileClass;
 };

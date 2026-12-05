@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "BRT_BaseWeapon.generated.h"
 
+class UBRT_Weapon_Stats;
+class UBrotatoWeaponData;
 class ABRT_EnemyCharacter;
 class UPaperSpriteComponent;
 class USceneComponent;
@@ -46,8 +48,32 @@ protected:
 	/** 武器贴图 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "BRT|Weapon")
 	TObjectPtr<UPaperSpriteComponent> WeaponSprite;
+
+	//运行时数据,依赖外部传入
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "BRT|Weapon")
+	TObjectPtr<UBrotatoWeaponData> WeaponData;
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "BRT|Weapon")
+	TObjectPtr<UBRT_Weapon_Stats> WeaponStats;
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "BRT|Weapon")
+	TObjectPtr<UObject> WeaponOwner;
+	
+	//敌人数据,当前要攻击的敌人
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "BRT|Enemy")
+	TObjectPtr<AActor> TargetEnemy;
+	
+	
+	float LastAttackTime;
+	//TODO:暂时写死后续数值联动,用函数算出来
+	float AttackCooldown = 0.1f;
+
+public:
+	void InitWeaponData(UObject* InWeaponOwner,UBrotatoWeaponData* InWeaponData);
 	
 	
 	ABRT_EnemyCharacter* GetEnemyTmp() const;
 	
+	void ResetWeaponRotation();
+	
+	
+	virtual void Attack();
 };

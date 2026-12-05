@@ -364,17 +364,19 @@ void ABRT_PlayerCharacter::SpawnAndAttachWeapons()
 		{
 			continue;
 		}
-
-		// 挂点在玩家身体内部，武器本身也不参与碰撞，强制生成以免被碰撞检查挪位或拒绝
-		FActorSpawnParameters SpawnParameters;
-		SpawnParameters.Owner = this;
-		SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-		ABRT_BaseWeapon* Weapon = World->SpawnActor<ABRT_BaseWeapon>(WeaponClass, AttachPoint->GetComponentTransform(), SpawnParameters);
+		
+		ABRT_BaseWeapon* Weapon = World->SpawnActorDeferred<ABRT_BaseWeapon>(
+			WeaponClass,
+			AttachPoint->GetComponentTransform(),
+			this,
+			this,
+			ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		if (!Weapon)
 		{
 			continue;
 		}
+		Weapon->InitWeaponData(this,WeaponData);
+		Weapon->FinishSpawning(AttachPoint->GetComponentTransform());
 
 		// 相对挂点的位置/旋转归零，让武器蓝图里 SceneRoot 的偏移正好落在挂点上；
 		// 不继承缩放，避免被 SpriteRoot 的缩放/镜像带歪
@@ -402,8 +404,7 @@ void ABRT_PlayerCharacter::ClearSpawnedWeapons()
 void ABRT_PlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
-
+	
 	if (PaperDollAnim)
 	{
 		const float Speed2D = GetVelocity().Size2D();

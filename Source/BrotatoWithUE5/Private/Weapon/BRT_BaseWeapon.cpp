@@ -7,6 +7,7 @@
 #include "Components/SceneComponent.h"
 #include "PaperSpriteComponent.h"
 #include "BrotatoCore/Type/BRT_Types.h"
+#include "BrotatoData/Weapon/BrotatoWeaponData.h"
 #include "Character/BRT_EnemyCharacter.h"
 #include "Character/BRT_PlayerCharacter.h"
 #include "Kismet/GameplayStatics.h"
@@ -43,47 +44,69 @@ void ABRT_BaseWeapon::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	ABRT_EnemyCharacter* Enemy = GetEnemyTmp();
+	TargetEnemy = GetEnemyTmp();
 
-	if (Enemy)
+	//TODO:使用距离判断是只瞄准还是需要攻击
+	if (TargetEnemy)
 	{
-		FVector Direction = Enemy->GetActorLocation() - SceneRoot->GetComponentLocation();
+		FVector Direction = TargetEnemy->GetActorLocation() - SceneRoot->GetComponentLocation();
 		Direction.Z = 0.0;
 	
 		// 如果武器挂点跟d着角色翻转,就用这个试试
 		// WeaponSprite->GetComponentTransform().TransformVector(FVector::ForwardVector)
 		FVector Forward = SceneRoot->GetForwardVector();
 		Forward.Z = 0.0;
-		if (Direction.IsNearlyZero() || Forward.IsNearlyZero())
+		if (!Direction.IsNearlyZero() && !Forward.IsNearlyZero())
 		{
-			return;
-		}
+			const double DeltaYaw = FMath::FindDeltaAngleDegrees(Forward.Rotation().Yaw, Direction.Rotation().Yaw);
+			FQuat YawRotation = FRotator( 0.0,  DeltaYaw,0.0).Quaternion();
 	
-		const double DeltaYaw = FMath::FindDeltaAngleDegrees(Forward.Rotation().Yaw, Direction.Rotation().Yaw);
-		FQuat YawRotation = FRotator( 0.0,  DeltaYaw,0.0).Quaternion();
-	
-		SceneRoot->SetWorldRotation(YawRotation * SceneRoot->GetComponentQuat());
+			SceneRoot->SetWorldRotation(YawRotation * SceneRoot->GetComponentQuat());
 
-		double ScaleY = Enemy->GetActorLocation().Y < SceneRoot->GetComponentLocation().Y?-1:1;
-		SpriteAttach->SetRelativeScale3D(FVector(1,ScaleY,1));
-		
+			double ScaleY = TargetEnemy->GetActorLocation().Y < SceneRoot->GetComponentLocation().Y?-1:1;
+			SpriteAttach->SetRelativeScale3D(FVector(1,ScaleY,1));
+		}
+		else
+		{
+			ResetWeaponRotation();
+		}
 	}
 	else
 	{
-		ACharacter* TempChar = UGameplayStatics::GetPlayerCharacter(this,0);
-		if (ABRT_PlayerCharacter* Player = Cast<ABRT_PlayerCharacter>(TempChar))
-		{
-			// 使用 Player
-			double ScaleY = Player->GetFacingDirection() == EBRT_FacingDirection::Right ? 1: -1;
-
-			SpriteAttach->SetRelativeScale3D(FVector(ScaleY,1,1));
-			SceneRoot->SetRelativeRotation(InitialSceneRootRotation);
-		}
-		
+		ResetWeaponRotation();
 	}
+
+	if (GetWorld()->GetTimeSeconds() > LastAttackTime + AttackCooldown)
+	{
+		LastAttackTime = GetWorld()->GetTimeSeconds();
+		Attack();
+	}
+	
 	
 }
 
+
+
+void ABRT_BaseWeapon::InitWeaponData(UObject* InWeaponOwner, UBrotatoWeaponData* InWeaponData)
+{
+	if (!InWeaponOwner)
+	{
+		UE_LOG(LogTemp, Error, TEXT("%s: InitializeWeapon InWeaponOwner收到空数据!!!"), *GetName());
+	}
+	if (!InWeaponData)
+	{
+		UE_LOG(LogTemp, Error, TEXT("%s: InitializeWeapon InWeaponData收到空数据!!!"), *GetName());
+	}
+	
+	WeaponOwner = InWeaponOwner;
+	WeaponData = InWeaponData;
+	if (InWeaponData)
+	{
+		WeaponStats = InWeaponData->Stats;
+	}
+}
+
+//TODO:临时调试用来获取敌人,后续挪到EnemySubsystem中统一管理敌人
 ABRT_EnemyCharacter* ABRT_BaseWeapon::GetEnemyTmp() const
 {
 	const UWorld* World = GetWorld();
@@ -99,4 +122,22 @@ ABRT_EnemyCharacter* ABRT_BaseWeapon::GetEnemyTmp() const
 		return nullptr;
 	}
 	return *It;
+}
+
+void ABRT_BaseWeapon::ResetWeaponRotation()
+{
+	double ScaleX = 1;
+	if (ABRT_PlayerCharacter* Player = Cast<ABRT_PlayerCharacter>(WeaponOwner))
+	{
+		// 使用 Player
+		ScaleX = Player->GetFacingDirection() == EBRT_FacingDirection::Right ? 1: -1;
+	}
+
+	SpriteAttach->SetRelativeScale3D(FVector(ScaleX,1,1));
+	SceneRoot->SetRelativeRotation(InitialSceneRootRotation);
+}
+
+void ABRT_BaseWeapon::Attack()
+{
+	
 }
